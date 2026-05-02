@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Planner</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="dashboard-container">
+
+<aside class="sidebar">
+
+<h2 class="logo">StudyHub</h2>
+
+<ul class="side-links">
+<li><a href="dashboard.html">Dashboard</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="planner.html" class="active-link">Planner</a></li>
+<li><a href="notes.html">Notes</a></li>
+<li><a href="cgpa.html">CGPA</a></li>
+</ul>
+
+</aside>
+
+<main class="main-content">
+
+<section class="welcome-section">
+<h1>Study Planner</h1>
+<p>Plan and organize your study sessions.</p>
+</section>
+
+
+<div class="planner-section">
+
+  <div class="task-header-row">
+    <h2>Weekly Planner</h2>
+    <button class="add-task-btn" onclick="showPlannerForm()">+ Add Session</button>
+  </div>
+
+  <div class="task-form" id="plannerForm">
+
+    <select id="planDay">
+      <option value="Monday">Monday</option>
+      <option value="Tuesday">Tuesday</option>
+      <option value="Wednesday">Wednesday</option>
+      <option value="Thursday">Thursday</option>
+      <option value="Friday">Friday</option>
+      <option value="Saturday">Saturday</option>
+      <option value="Sunday">Sunday</option>
+    </select>
+
+    <input type="text" id="planSubject" placeholder="Subject">
+
+    <input type="text" id="planTime" placeholder="Time (e.g. 2 Hours / 4:00 PM)">
+
+    <button onclick="addPlan()">Add</button>
+
+  </div>
+
+  <div class="planner-grid" id="plannerGrid"></div>
+
+</div>
+
+</main>
+
+</div>
+
+<script>
+
+function showPlannerForm(){
+  document.getElementById("plannerForm").style.display = "flex";
+}
+
+function addPlan(){
+
+  let day = document.getElementById("planDay").value;
+  let subject = document.getElementById("planSubject").value;
+  let time = document.getElementById("planTime").value;
+
+  if(subject === ""){
+    alert("Enter subject");
+    return;
+  }
+
+  let plan = {
+    day: day,
+    subject: subject,
+    time: time
+  };
+
+  let plans = JSON.parse(localStorage.getItem("plans")) || [];
+  plans.push(plan);
+  localStorage.setItem("plans", JSON.stringify(plans));
+
+  renderPlans();
+
+  document.getElementById("planSubject").value = "";
+  document.getElementById("planTime").value = "";
+  document.getElementById("plannerForm").style.display = "none";
+}
+
+function renderPlans(){
+
+  let grid = document.getElementById("plannerGrid");
+  grid.innerHTML = "";
+
+  let plans = JSON.parse(localStorage.getItem("plans")) || [];
+
+  let days = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+
+  days.forEach(day => {
+
+    let dayPlans = plans.filter(p => p.day === day);
+
+    if(dayPlans.length > 0){
+
+      let column = document.createElement("div");
+      column.className = "planner-card";
+
+      column.innerHTML = `<h3>${day}</h3>`;
+
+      dayPlans.forEach(plan => {
+        let item = document.createElement("p");
+        item.innerHTML = `
+        ${plan.subject} - ${plan.time}
+        <button onclick="deletePlan('${plan.subject}')">✕</button>
+        `;
+        column.appendChild(item);
+      });
+
+      grid.appendChild(column);
+    }
+  });
+}
+function deletePlan(subject){
+  let plans = JSON.parse(localStorage.getItem("plans")) || [];
+
+  plans = plans.filter(p => p.subject !== subject);
+
+  localStorage.setItem("plans", JSON.stringify(plans));
+
+  renderPlans();
+}
+
+window.onload = renderPlans;
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyHub Tasks</title>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+<aside class="sidebar">
+
+<h2 class="logo">StudyHub</h2>
+
+<ul class="side-links">
+<li><a href="dashboard.html">Dashboard</a></li>
+<li><a href="tasks.html" class="active-link">Tasks</a></li>
+<li><a href="planner.html">Planner</a></li>
+<li><a href="notes.html">Notes</a></li>
+<li><a href="cgpa.html">CGPA</a></li>
+</ul>
+
+</aside>
+
+<main class="main-content">
+
+<section class="welcome-section">
+<h1>Task Manager</h1>
+<p>Manage assignments and study tasks.</p>
+</section>
+
+<div class="task-header-row">
+<h2>Today's Focus</h2>
+<button class="add-task-btn" onclick="showTaskForm()">+ Add Task</button>
+</div>
+
+<div class="task-form" id="taskForm">
+
+<input type="text" id="taskTitle" placeholder="Task title">
+
+<input type="text" id="taskDesc" placeholder="Short description">
+
+<select id="taskPriority">
+<option value="high">High</option>
+<option value="medium">Medium</option>
+<option value="low">Low</option>
+</select>
+
+<input type="date" id="taskDate">
+<select id="taskStatus">
+<option value="todoColumn">To Do</option>
+<option value="progressColumn">In Progress</option>
+<option value="reviewColumn">In Review</option>
+<option value="doneColumn">Done</option>
+</select>
+
+<button onclick="addTask()">Add</button>
+
+</div>
+
+<div class="kanban-board four-columns">
+
+<div class="kanban-column" id="todoColumn">
+<h2>To Do <span id="todoCount">0</span></h2>
+</div>
+
+<div class="kanban-column" id="progressColumn">
+<h2>In Progress <span id="progressCount">0</span></h2>
+</div>
+
+<div class="kanban-column" id="reviewColumn">
+<h2>In Review <span id="reviewCount">0</span></h2>
+</div>
+
+<div class="kanban-column" id="doneColumn">
+<h2>Done <span id="doneCount">0</span></h2>
+</div>
+
+</div>
+
+<section class="tomorrow-section">
+
+<h2>Tomorrow Preview</h2>
+
+<div class="planner-grid" id="tomorrowTasks"></div>
+
+</section>
+
+</main>
+
+</div>
+
+<script>
+let draggedTask = null;
+
+function showTaskForm(){
+  document.getElementById("taskForm").style.display = "flex";
+}
+
+function createTaskCard(task){
+  let newTask = document.createElement("div");
+  newTask.className = "kanban-card";
+  newTask.draggable = true;
+  newTask.setAttribute("data-id", task.id);
+  if(task.date && task.date < new Date().toISOString().split("T")[0]){
+    newTask.classList.add("overdue-task");
+  }
+  newTask.addEventListener("dragstart", function(){
+    draggedTask = this;
+  });
+
+  newTask.innerHTML = `
+  <h3>${task.title}</h3>
+  <p>${task.desc}</p>
+  ${task.date ? `<p class="due-date">📅 ${task.date}</p>` : ""}
+  <span class="priority ${task.priority}">${task.priority}</span>
+  <button class="delete-btn" onclick="deleteTask(this)">✕</button>
+  `;
+
+  newTask.addEventListener("dblclick", function(){
+    editTask(this);
+  });
+
+  return newTask;
+}
+
+function addTask(){
+  let title = document.getElementById("taskTitle").value;
+  let desc = document.getElementById("taskDesc").value;
+  let priority = document.getElementById("taskPriority").value;
+  let date = document.getElementById("taskDate").value;
+  let status = document.getElementById("taskStatus").value;
+
+  if(title.trim() === ""){
+    alert("Enter task title");
+    return;
+  }
+
+  let task = {
+    id: Date.now().toString(),
+    title: title,
+    desc: desc,
+    priority: priority,
+    status: status,
+    date: date
+  };
+
+  let newTask = createTaskCard(task);
+  let today = getLocalDateString(new Date());
+  if(date === today){
+  document.getElementById(status).appendChild(newTask);
+}
+
+  let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+  tasks.push(task);
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+
+  document.getElementById("taskTitle").value = "";
+  document.getElementById("taskDesc").value = "";
+  document.getElementById("taskForm").style.display = "none";
+  
+  updateTaskCounts();
+  showTomorrowTasks();
+}
+
+function saveBoard(){
+  let tasks = [];
+
+  document.querySelectorAll(".kanban-column").forEach(column => {
+    let status = column.id;
+
+    column.querySelectorAll(".kanban-card[data-id]").forEach(card => {
+      tasks.push({
+        id: card.getAttribute("data-id"),
+        title: card.querySelector("h3").innerText,
+        desc: card.querySelector("p").innerText,
+        priority: card.querySelector(".priority").innerText,
+        status: status,
+        date: card.querySelector(".due-date") 
+           ? card.querySelector(".due-date").innerText.replace("📅 ","") 
+           : ""
+        });
+    });
+  });
+
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+  updateTaskCounts();
+  showTomorrowTasks();
+}
+
+function deleteTask(btn){
+  let taskCard = btn.parentElement;
+  taskCard.remove();
+  saveBoard();
+
+  updateTaskCounts();
+  showTomorrowTasks();
+}
+
+function editTask(taskCard){
+
+  let title = taskCard.querySelector("h3").innerText;
+  let desc = taskCard.querySelector("p").innerText;
+
+  let dateEl = taskCard.querySelector(".due-date");
+  let oldDate = dateEl 
+    ? dateEl.innerText.replace("📅 ","") 
+    : "";
+
+  let newTitle = prompt("Edit task title:", title);
+  if(newTitle === null) return;
+
+  let newDesc = prompt("Edit description:", desc);
+  if(newDesc === null) return;
+
+  let newDate = prompt("Edit due date (YYYY-MM-DD):", oldDate);
+
+  taskCard.querySelector("h3").innerText = newTitle;
+  taskCard.querySelector("p").innerText = newDesc;
+
+  if(newDate){
+    if(dateEl){
+      dateEl.innerText = "📅 " + newDate;
+    } else {
+      let datePara = document.createElement("p");
+      datePara.className = "due-date";
+      datePara.innerText = "📅 " + newDate;
+      taskCard.insertBefore(datePara, taskCard.querySelector(".priority"));
+    }
+  }
+
+  let today = new Date().toISOString().split("T")[0];
+
+  if(newDate && newDate < today){
+    taskCard.classList.add("overdue-task");
+  } else {
+    taskCard.classList.remove("overdue-task");
+  }
+
+  saveBoard();
+}
+
+function updateTaskCounts(){
+  document.getElementById("todoCount").innerText =
+    document.querySelectorAll("#todoColumn .kanban-card").length;
+
+  document.getElementById("progressCount").innerText =
+    document.querySelectorAll("#progressColumn .kanban-card").length;
+
+  document.getElementById("reviewCount").innerText =
+    document.querySelectorAll("#reviewColumn .kanban-card").length;
+
+  document.getElementById("doneCount").innerText =
+    document.querySelectorAll("#doneColumn .kanban-card").length;
+}
+
+function getLocalDateString(date){
+  let year = date.getFullYear();
+  let month = String(date.getMonth() + 1).padStart(2, "0");
+  let day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function showTomorrowTasks(){
+  let container = document.getElementById("tomorrowTasks");
+  container.innerHTML = "";
+
+  let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+  let tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  let tomorrowStr = getLocalDateString(tomorrow);
+
+  let tomorrowTasks = tasks.filter(task => task.date === tomorrowStr);
+
+  if(tomorrowTasks.length === 0){
+    container.innerHTML = `
+      <div class="planner-card">
+        <h3>No tasks planned</h3>
+        <p>Add tasks with tomorrow's date to see them here.</p>
+      </div>
+    `;
+    return;
+  }
+
+  tomorrowTasks.forEach(task => {
+    let card = document.createElement("div");
+    card.className = "planner-card";
+
+    card.innerHTML = `
+      <h3>${task.title}</h3>
+      <p>${task.desc}</p>
+      <p>Priority: ${task.priority}</p>
+    `;
+
+    container.appendChild(card);
+  });
+}
+
+window.onload = function(){
+  let savedTasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+  let today = getLocalDateString(new Date());
+  savedTasks.forEach(task => {
+  if(task.date === today || !task.date){
+    let newTask = createTaskCard(task);
+    document.getElementById(task.status).appendChild(newTask);
+  }
+});
+
+  updateTaskCounts();
+  showTomorrowTasks();
+
+  let columns = document.querySelectorAll(".kanban-column");
+
+  columns.forEach(column => {
+    column.addEventListener("dragover", function(e){
+      e.preventDefault();
+    });
+
+    column.addEventListener("drop", function(){
+      this.appendChild(draggedTask);
+      saveBoard();
+
+      updateTaskCounts();
+      showTomorrowTasks();
+    });
+  });
+}
+setInterval(() => {
+  updateDashboard();
+}, 60000);
+
+</body>
+</html>

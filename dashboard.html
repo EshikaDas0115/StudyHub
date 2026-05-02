@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyHub Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="dashboard-container">
+
+  <aside class="sidebar">
+    <h2 class="logo">StudyHub</h2>
+
+    <ul class="side-links">
+      <li><a href="dashboard.html" class="active-link">Dashboard</a></li>
+      <li><a href="tasks.html">Tasks</a></li>
+      <li><a href="planner.html">Planner</a></li>
+      <li><a href="notes.html">Notes</a></li>
+      <li><a href="cgpa.html">CGPA</a></li>
+    </ul>
+  </aside>
+
+  <main class="main-content">
+    <section class="welcome-section welcome-flex">
+      <div>
+        <h1 id="welcomeText">Welcome back 👋</h1>
+        <p>Here is your study overview for today.</p>
+      </div>
+      <div class="welcome-quote">
+        <h3>Motivation</h3>
+        <p id="motivationText">Stay consistent and keep learning!</p>
+      </div>
+    </section>
+
+    <div class="dashboard-top">
+
+      <div class="left-dashboard">
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h3>Today's Tasks</h3>
+            <h2 id="totalTasks">0</h2>
+            <p>Tasks Pending</p>
+          </div>
+
+          <div class="stat-card">
+            <h3>Study Hours</h3>
+            <h2 id="studyHours">0</h2>
+            <p>Hours Tracked</p>
+          </div>
+
+          <div class="stat-card">
+            <h3>Upcoming Deadlines</h3>
+            <h2 id="upcomingTasks">0</h2>
+            <p>This Week</p>
+          </div>
+
+          <div class="stat-card">
+            <h3>Overdue</h3>
+            <h2 id="overdueTasks">0</h2>
+            <p>Missed Deadlines</p>
+          </div>
+
+          <div class="stat-card">
+            <h3>Study Streak</h3>
+            <h2 id="studyStreak">0</h2>
+            <p>Days in a row</p>
+          </div>
+      </div>
+
+        
+
+        <div class="dashboard-section">
+          <div class="task-panel">
+            <h2>Today's Tasks</h2>
+
+            <div id="todayTasksList"></div>
+          </div>
+
+          <div class="deadline-alert" id="deadlineAlert">
+            <h3>Nearest Deadline</h3>
+            <p id="nearestDeadline">No upcoming deadlines</p>
+          </div>
+
+          <div class="progress-panel">
+            <div class="progress-card">
+              <h3>Syllabus Progress</h3>
+
+              <div class="progress-bar">
+                <div class="progress-fill" id="completionFill"></div>
+              </div>
+
+              <p id="completionText">0% Completed</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <section class="pomodoro-section">
+        <div class="pomodoro-card">
+          <h2>Focus Timer</h2>
+
+         <div class="timer-label" id="timerLabel">Focus Mode</div>
+         <div class="timer-circle" id="timerDisplay">25:00</div>
+         <input type="number" id="customTime" placeholder="Minutes" min="1">
+          
+          <div class="timer-buttons">
+            <button onclick="startTimer()">Start</button>
+            <button onclick="resetTimer()">Reset</button>
+          </div>
+
+          <p>Pomodoro Session</p>
+        </div>
+      </section>
+
+    </div>
+
+    
+  </main>
+
+</div>
+
+<script>
+let timer;
+let timeLeft = 25 * 60;
+let isRunning = false;
+let isBreak = false;
+
+function updateTimerDisplay(){
+  let minutes = Math.floor(timeLeft / 60);
+  let seconds = timeLeft % 60;
+
+  document.getElementById("timerDisplay").innerText =
+    `${minutes}:${seconds < 10 ? "0" : ""}${seconds}`;
+}
+
+function startTimer(){
+
+  if(isRunning) return;
+
+  let custom = document.getElementById("customTime").value;
+
+  if(custom && !isRunning){
+    timeLeft = custom * 60;
+  }
+
+  isRunning = true;
+
+  timer = setInterval(function(){
+
+    if(timeLeft > 0){
+      timeLeft--;
+      updateTimerDisplay();
+    } else {
+
+      clearInterval(timer);
+      isRunning = false;
+
+      if(!isBreak){
+        let studyHours = Number(localStorage.getItem("studyHours")) || 0;
+        let sessionMinutes = (document.getElementById("customTime").value || 25);
+        studyHours += sessionMinutes / 60;
+        localStorage.setItem("studyHours", studyHours.toFixed(2));
+        let today = new Date().toISOString().split("T")[0];
+        let lastStudyDate = localStorage.getItem("lastStudyDate");
+        let streak = Number(localStorage.getItem("studyStreak")) || 0;
+        let yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        let yesterdayStr = yesterday.toISOString().split("T")[0];
+        if(lastStudyDate === today){
+
+        } else if(lastStudyDate === yesterdayStr){
+          streak++;
+        } else {
+          streak = 1;
+        }
+        localStorage.setItem("studyStreak", streak);
+        localStorage.setItem("lastStudyDate", today);
+      }
+
+      // 🔁 SWITCH MODE
+      if(!isBreak){
+        isBreak = true;
+        document.getElementById("timerLabel").innerText = "Break Time";
+        timeLeft = 5 * 60;
+      } else {
+        isBreak = false;
+        document.getElementById("timerLabel").innerText = "Focus Mode";
+        timeLeft = 25 * 60;
+      }
+
+      updateTimerDisplay();
+      startTimer(); // auto restart
+    }
+
+  }, 1000);
+}
+
+function resetTimer(){
+  clearInterval(timer);
+  isRunning = false;
+  isBreak = false;
+
+  document.getElementById("timerLabel").innerText = "Focus Mode";
+
+  let custom = document.getElementById("customTime").value;
+  timeLeft = custom ? custom * 60 : 25 * 60;
+
+  updateTimerDisplay();
+}
+
+let username = localStorage.getItem("username");
+
+if(!username){
+  username = prompt("Enter your name:");
+  if(username){
+    localStorage.setItem("username", username);
+  } else {
+    username = "User";
+  }
+}
+
+document.getElementById("welcomeText").innerText = `Welcome back, ${username} 👋`;
+
+window.onload = function(){
+  let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+  let today = new Date().toISOString().split("T")[0];
+
+  let todayTasks = tasks.filter(task => task.date === today || !task.date);
+  let total = todayTasks.filter(task => task.status !== "doneColumn").length;
+  let completed = todayTasks.filter(task => task.status === "doneColumn").length;
+  let completionPercent = total > 0
+    ? Math.round((completed / total) * 100)
+    : 0;
+
+  let upcoming = 0;
+  let overdue = 0;
+
+  tasks.forEach(task => {
+    if(task.date){
+      if(task.date > today){
+        upcoming++;
+      } else if(task.date < today){
+        overdue++;
+      }
+    }
+  });
+
+  let todayTasksContainer = document.getElementById("todayTasksList");
+  todayTasksContainer.innerHTML = "";
+
+  tasks.forEach(task => {
+    if(task.date === today){
+      let taskItem = document.createElement("div");
+      taskItem.className = "task-item";
+
+      taskItem.innerHTML = `
+        <span>${task.title}</span>
+        <button>${task.priority}</button>
+      `;
+
+      todayTasksContainer.appendChild(taskItem);
+    }
+  });
+
+  let savedStreak = localStorage.getItem("studyStreak") || 0;
+  document.getElementById("studyStreak").innerText = savedStreak;
+
+  let savedHours = localStorage.getItem("studyHours") || 0;
+
+  document.getElementById("totalTasks").innerText = total;
+  document.getElementById("upcomingTasks").innerText = upcoming;
+  document.getElementById("overdueTasks").innerText = overdue;
+  document.getElementById("studyHours").innerText = savedHours;
+  document.getElementById("completionText").innerText = completionPercent + "% Completed";
+  document.getElementById("completionFill").style.width = completionPercent + "%";
+
+  let streak = Number(localStorage.getItem("studyStreak")) || 0;
+  let message = "";
+  if(streak === 0){
+    message = "Start your first study session today 🚀";
+  }
+  else if(streak === 1){
+    message = "Good start! Keep going 🔥";
+  }
+  else if(streak < 5){
+    message = `🔥 You're on a ${streak} day streak! Keep it up!`;
+  }
+  else if(streak < 10){
+    message = `⚡ Amazing! ${streak} days strong!`;
+  }
+  else{
+    message = `🏆 Legendary! ${streak} day streak! Don't stop now!`;
+  }
+
+  document.getElementById("motivationText").innerText = message;
+}
+</script>
+
+</body>
+</html>

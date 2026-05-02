@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyHub CGPA</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="dashboard-container">
+
+<aside class="sidebar">
+<h2 class="logo">StudyHub</h2>
+
+<ul class="side-links">
+<li><a href="dashboard.html">Dashboard</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="planner.html">Planner</a></li>
+<li><a href="notes.html">Notes</a></li>
+<li><a href="cgpa.html" class="active-link">CGPA</a></li>
+</ul>
+</aside>
+
+<main class="main-content">
+
+<section class="welcome-section">
+<h1>CGPA Calculator</h1>
+<p>Calculate your CGPA by adding semester GPAs.</p>
+</section>
+
+<div class="cgpa-section">
+
+  <div class="task-header-row">
+    <h2>Semester GPA</h2>
+  </div>
+
+  <div class="task-form" style="display:flex;">
+
+    <input type="number" id="semesterGpa" placeholder="Enter GPA" step="0.01" min="0" max="10">
+
+    <button onclick="addGpa()">Add Semester</button>
+
+  </div>
+
+  <div class="cgpa-card" style="margin-top:30px;">
+
+    <div>
+      <h3>Total Semesters</h3>
+      <p id="totalSemesters">0</p>
+    </div>
+
+    <div>
+      <h3>Current CGPA</h3>
+      <p id="cgpaResult">0.00</p>
+    </div>
+
+  </div>
+
+  <div class="notes-grid" id="gpaList" style="margin-top:30px;"></div>
+
+</div>
+
+</main>
+
+</div>
+
+<script>
+function addGpa(){
+  let gpa = Number(document.getElementById("semesterGpa").value);
+
+  if(gpa <= 0 || gpa > 10){
+    alert("Enter a valid GPA between 0 and 10");
+    return;
+  }
+
+  let gpas = JSON.parse(localStorage.getItem("gpas")) || [];
+  gpas.push(gpa);
+  localStorage.setItem("gpas", JSON.stringify(gpas));
+
+  document.getElementById("semesterGpa").value = "";
+
+  renderGpa();
+}
+
+function renderGpa(){
+  let gpas = JSON.parse(localStorage.getItem("gpas")) || [];
+
+  let total = gpas.length;
+  let sum = gpas.reduce((a, b) => a + b, 0);
+  let cgpa = total > 0 ? (sum / total).toFixed(2) : "0.00";
+
+  document.getElementById("totalSemesters").innerText = total;
+  document.getElementById("cgpaResult").innerText = cgpa;
+
+  let list = document.getElementById("gpaList");
+  list.innerHTML = "";
+
+  gpas.forEach((gpa, index) => {
+    let card = document.createElement("div");
+    card.className = "note-card";
+
+    card.innerHTML = `
+      <h3>Semester ${index + 1}</h3>
+      <p>GPA: ${gpa}</p>
+      <button onclick="deleteGpa(${index})">✕</button>
+    `;
+
+    list.appendChild(card);
+  });
+}
+
+function deleteGpa(index){
+  let gpas = JSON.parse(localStorage.getItem("gpas")) || [];
+  gpas.splice(index, 1);
+  localStorage.setItem("gpas", JSON.stringify(gpas));
+  renderGpa();
+}
+
+window.onload = renderGpa;
+</script>
+
+</body>
+</html>
